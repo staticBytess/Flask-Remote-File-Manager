@@ -21,14 +21,25 @@
             right: 20px;
             z-index: 1000;
             padding: 8px 16px;
+            width: auto;
             cursor: pointer;
+        }
+        /* On narrow screens a fixed button would cover the title, so place it above the title instead */
+        @media (max-width: 720px) {
+            .downloader-btn {
+                position: static;
+                grid-column: 1 / -1;
+                justify-self: center;
+                margin-bottom: 15px;
+            }
         }
     </style>
 </head>
 
 <body>
-    <button type="button" id="downloader-btn" onclick="window.location.href='{{ url_for('main.downloader') }}';">Downloader</button>
-    <h1>Remote File Manager</h1>
+    <div class="main-container">
+        <button type="button" id="downloader-btn" class="downloader-btn" onclick="window.location.href='{{ url_for('main.downloader') }}';">Downloader</button>
+        <h1>Remote File Manager</h1>
 
         <div class="center-section">
             <!-- Breadcrumb Navigation -->
