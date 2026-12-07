@@ -5,32 +5,116 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Downloader</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/logs.css') }}">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/logo.png') }}">
     <style>
+        /* Page-specific styles. Body, h1, .btn, the colour classes (.green .red .blue .purple .orange)
+           and the .main-container grid come from main.css; the log panel look comes from logs.css */
         .downloader-container {
-            max-width: 800px;
-            margin: 30px auto;
-            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
         }
-        .header-row {
+
+        /* Cards (same look as .logs-panel / .file-grid) */
+        .panel {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .panel-header {
+            padding: 20px 25px;
+            border-bottom: 2px solid #e0e0e0;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
+            gap: 10px;
+            flex-wrap: wrap;
         }
+        .panel-header h2 {
+            font-size: 1.5rem;
+            color: #333;
+            font-weight: 600;
+        }
+        .panel-header .count {
+            color: #667eea;
+        }
+        .panel-body {
+            padding: 25px;
+        }
+
+        /* Buttons: small size + extra colour to go with main.css */
+        .btn.btn-sm {
+            padding: 8px 16px;
+            font-size: 14px;
+            text-transform: none;
+            letter-spacing: normal;
+            width: auto;
+        }
+        .gray {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            color: white;
+        }
+        .gray:hover {
+            background: linear-gradient(135deg, #7f8c8d 0%, #6c7a7b 100%);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn:disabled:hover {
+            transform: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .refresh-btn {
+            width: auto;   /* main.css forces 200px on every button under 768px */
+        }
+        .refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .refresh-btn:disabled:hover {
+            background: #667eea;
+            transform: none;
+        }
+
+        /* Inputs + selects (same look as .sort-controls select) */
+        .downloader-container input[type="text"],
+        .downloader-container select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: white;
+            color: #333;
+            font-family: inherit;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+        .downloader-container input[type="text"]:hover:not(:disabled),
+        .downloader-container select:hover:not(:disabled) {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .downloader-container input[type="text"]:focus,
+        .downloader-container select:focus {
+            outline: none;
+            background: white;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+        .downloader-container input[type="text"]:disabled,
+        .downloader-container select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #f5f5f5;
+        }
+
+        /* Add link */
         .input-group {
             display: flex;
             gap: 10px;
-            margin-bottom: 20px;
             flex-wrap: wrap;
-        }
-        .input-group input[type="text"] {
-            padding: 10px;
-            border: 1px solid #444;
-            border-radius: 4px;
-            background: #1e1e1e;
-            color: #fff;
-            font-size: 14px;
         }
         #url-input {
             flex: 2;
@@ -40,43 +124,61 @@
             flex: 1;
             min-width: 160px;
         }
-        .btn {
-            padding: 10px 16px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        .btn-add {
-            background-color: #2e7d32;
-            color: white;
-        }
-        .btn-add:hover {
-            background-color: #256428;
-        }
-        .btn-clear {
-            background-color: #c62828;
-            color: white;
-        }
-        .btn-clear:hover {
-            background-color: #a32020;
-        }
-        .btn-delete {
-            background-color: #d32f2f;
-            color: white;
-            padding: 6px 10px;
-            font-size: 12px;
-        }
-        .list-header {
+
+        /* Destination */
+        .dest-row {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
         }
+        #drive-select, #category-select {
+            flex: 1;
+            min-width: 160px;
+        }
+        #subfolder-input {
+            flex: 2;
+            min-width: 220px;
+        }
+        .dest-preview {
+            padding: 12px 16px;
+            margin-bottom: 15px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+        .status-line {
+            margin-top: 15px;
+            color: #27ae60;
+            font-size: 14px;
+            font-weight: 500;
+            word-break: break-all;
+        }
+        .status-line:empty {
+            display: none;
+        }
+
+        /* Queue (same look as .selected-file-item) */
         #url-list {
             list-style: none;
             padding: 0;
-            margin: 0;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+        #url-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        #url-list::-webkit-scrollbar-track {
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+        #url-list::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
         }
         .url-item {
             display: flex;
@@ -85,58 +187,36 @@
             gap: 12px;
             padding: 12px;
             margin-bottom: 8px;
-            background: #252526;
-            border: 1px solid #3c3c3c;
-            border-radius: 4px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .url-item:last-child {
+            margin-bottom: 0;
+        }
+        .url-item:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
         }
         .item-details {
-            overflow: hidden;
-            text-overflow: ellipsis;
+            flex: 1;
+            min-width: 0;
         }
         .item-name {
-            font-weight: bold;
-            color: #4fc3f7;
             margin-bottom: 4px;
+            color: #333;
+            font-weight: 600;
         }
         .item-name.default {
-            color: #aaa;
+            color: #999;
             font-style: italic;
-            font-weight: normal;
+            font-weight: 500;
         }
         .item-url {
+            color: #666;
             font-size: 13px;
-            color: #ddd;
             word-break: break-all;
-        }
-        .empty-state {
-            color: #888;
-            font-style: italic;
-            padding: 16px;
-            text-align: center;
-            border: 1px dashed #444;
-            border-radius: 4px;
-        }
-
-        .btn-edit {
-            background-color: #1976d2;
-            color: white;
-            padding: 6px 10px;
-            font-size: 12px;
-        }
-        .btn-edit:hover {
-            background-color: #1565c0;
-        }
-        .btn-save {
-            background-color: #2e7d32;
-            color: white;
-            padding: 6px 10px;
-            font-size: 12px;
-        }
-        .btn-cancel {
-            background-color: #555;
-            color: white;
-            padding: 6px 10px;
-            font-size: 12px;
         }
         .item-actions {
             display: flex;
@@ -148,206 +228,184 @@
             flex-direction: column;
             gap: 6px;
             flex: 1;
+            min-width: 0;
         }
-        .edit-fields input {
-            padding: 6px 8px;
-            border: 1px solid #555;
-            border-radius: 4px;
-            background: #181818;
-            color: #fff;
-            font-size: 13px;
+        .downloader-container .edit-fields input[type="text"] {
             width: 100%;
-            box-sizing: border-box;
+            padding: 8px 12px;
+            font-size: 14px;
         }
+        .downloader-container .edit-fields input[type="text"].input-error {
+            border-color: #e74c3c;
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.15);
+        }
+        .empty-state {
+            padding: 40px 20px;
+            color: #999;
+            font-style: italic;
+            text-align: center;
+        }
+
+        /* yt-dlp log (same look as .logs-content) */
+        .log-status {
+            margin-left: 10px;
+            padding: 3px 10px;
+            border-radius: 10px;
+            background: #e0e0e0;
+            color: #666;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-align: middle;
+        }
+        .log-status.running {
+            background: #2ecc71;
+            color: white;
+        }
+        .log-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .logs-panel {
+            overflow: hidden;   /* keep the grey log area inside the rounded corners */
+        }
+        .logs-header {
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        #log-output {
+            font-size: 13px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        #log-output:empty::before {
+            content: "No yt-dlp output yet.";
+            display: block;
+            padding: 40px 20px;
+            color: #999;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            font-style: italic;
+            text-align: center;
+        }
+
+        /* Layout: log on the right when wide (grid from main.css), stacked under the panels when narrow */
+        .center-section > .panel:last-child {
+            margin-bottom: 0;
+        }
+        @media (max-width: 1200px) {
+            .logs-panel {
+                height: 400px;
+                position: relative;
+                top: 0;
+            }
+        }
+        @media (max-width: 768px) {
+            .logs-panel {
+                height: 300px;
+            }
+        }
+
+        /* Error popup */
         .error-popup {
             position: fixed;
             top: 20px;
             right: 20px;
             z-index: 2000;
-            background-color: #b71c1c;
-            color: #ffffff;
-            border: 1px solid #ef5350;
-            border-radius: 6px;
-            padding: 12px 18px;
-            font-size: 14px;
-            font-weight: bold;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-            display: none;
             max-width: 400px;
-        }
-
-        .edit-fields input.input-error {
-            border-color: #ef5350;
-        }
-
-        .dest-panel {
-            background: #252526;
-            border: 1px solid #3c3c3c;
-            border-radius: 4px;
-            padding: 16px;
-            margin-bottom: 20px;
-        }
-        .dest-panel h3 {
-            margin: 0 0 12px;
-        }
-        .dest-row {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 12px;
-        }
-        .dest-row select,
-        .dest-row input[type="text"] {
-            padding: 10px;
-            border: 1px solid #444;
-            border-radius: 4px;
-            background: #1e1e1e;
-            color: #fff;
-            font-size: 14px;
-        }
-        .dest-row select:disabled,
-        .dest-row input:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        #drive-select, #category-select {
-            flex: 1;
-            min-width: 160px;
-        }
-        #subfolder-input {
-            flex: 2;
-            min-width: 220px;
-        }
-        .dest-preview {
-            font-size: 13px;
-            color: #aaa;
-            margin-bottom: 12px;
-            word-break: break-all;
-        }
-        .btn-start {
-            background-color: #1976d2;
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
             color: white;
-        }
-        .btn-start:hover:not(:disabled) {
-            background-color: #1565c0;
-        }
-        .btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        .status-line {
-            margin-top: 10px;
-            font-size: 13px;
-            color: #81c784;
-            word-break: break-all;
+            border-radius: 8px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            font-size: 14px;
+            font-weight: 600;
+            display: none;
         }
 
-        .log-panel {
-            margin-top: 30px;
+        @media (max-width: 768px) {
+            .panel-body {
+                padding: 20px;
+            }
+            .url-item {
+                flex-wrap: wrap;
+            }
+            .item-details,
+            .edit-fields {
+                flex-basis: 100%;
+            }
         }
-        .log-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-        .log-header h3 {
-            margin: 0;
-        }
-        .log-actions {
-            display: flex;
-            gap: 6px;
-        }
-        .log-status {
-            margin-left: 8px;
-            padding: 2px 8px;
-            border-radius: 10px;
-            background: #3c3c3c;
-            color: #aaa;
-            font-size: 12px;
-            font-weight: normal;
-        }
-        .log-status.running {
-            background: #1b5e20;
-            color: #c8e6c9;
-        }
-        #log-output {
-            height: 320px;
-            margin: 0;
-            padding: 12px;
-            overflow: auto;
-            background: #1e1e1e;
-            border: 1px solid #3c3c3c;
-            border-radius: 4px;
-            color: #ddd;
-            font-family: Consolas, "Courier New", monospace;
-            font-size: 12px;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-        #log-output:empty::before {
-            content: "No yt-dlp output yet.";
-            color: #888;
-            font-style: italic;
-        }
-
-        
     </style>
 </head>
 <body>
     <div id="error-popup" class="error-popup" role="alert"></div>
     <div class="downloader-container">
-        <div class="header-row">
-            <h1>YouTube Downloader Queue</h1>
-            <button type="button" class="btn" onclick="window.location.href='{{ url_for('main.index') }}';">← Back to Files</button>
+        <h1>YouTube Downloader Queue</h1>
+
+        <div class="controls">
+            <a class="btn purple" href="{{ url_for('main.index') }}">← Back to Files</a>
         </div>
 
-        <form id="add-form" class="input-group">
-            <input type="text" id="url-input" placeholder="Paste URL here..." required>
-            <input type="text" id="name-input" placeholder="Desired filename (optional)">
-            <button type="submit" class="btn btn-add">Add</button>
-        </form>
+        <div class="main-container">
+            <div class="center-section">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Download Destination</h2>
+                    </div>
+                    <div class="panel-body">
+                        <div class="dest-row">
+                            <select id="drive-select">
+                                <option value="" selected disabled>Select drive…</option>
+                                {% for d in drives %}
+                                <option value="{{ loop.index0 }}">{{ d.label }}</option>
+                                {% endfor %}
+                            </select>
+                            <select id="category-select" disabled>
+                                <option value="" selected disabled>Select category…</option>
+                                {% for c in categories %}
+                                <option value="{{ c }}">{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="text" id="subfolder-input" placeholder="Subfolder (optional), e.g. Sponge/Season 1" disabled>
+                        </div>
+                        <div class="dest-preview" id="dest-preview">Choose a drive, then a category.</div>
+                        <button type="button" id="start-btn" class="btn blue" disabled>Start Download</button>
+                        <div class="status-line" id="status-line"></div>
+                    </div>
+                </div>
 
-        <div class="dest-panel">
-            <h3>Download Destination</h3>
-            <div class="dest-row">
-                <select id="drive-select">
-                    <option value="" selected disabled>Select drive…</option>
-                    {% for d in drives %}
-                    <option value="{{ loop.index0 }}">{{ d.label }}</option>
-                    {% endfor %}
-                </select>
-                <select id="category-select" disabled>
-                    <option value="" selected disabled>Select category…</option>
-                    {% for c in categories %}
-                    <option value="{{ c }}">{{ c }}</option>
-                    {% endfor %}
-                </select>
-                <input type="text" id="subfolder-input" placeholder="Subfolder (optional), e.g. Sponge/Season 1" disabled>
-            </div>
-            <div class="dest-preview" id="dest-preview">Choose a drive, then a category.</div>
-            <button type="button" id="start-btn" class="btn btn-start" disabled>Start Download</button>
-            <div class="status-line" id="status-line"></div>
-        </div>
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Add Link</h2>
+                    </div>
+                    <div class="panel-body">
+                        <form id="add-form" class="input-group">
+                            <input type="text" id="url-input" placeholder="Paste URL here..." required>
+                            <input type="text" id="name-input" placeholder="Desired filename (optional)">
+                            <button type="submit" class="btn green">Add</button>
+                        </form>
+                    </div>
+                </div>
 
-        <div class="list-header">
-            <h3>Queued Links (<span id="item-count">0</span>)</h3>
-            <button type="button" id="clear-all-btn" class="btn btn-clear">Clear All</button>
-        </div>
-
-        <ul id="url-list"></ul>
-
-        <div class="log-panel">
-            <div class="log-header">
-                <h3>yt-dlp Log <span id="log-status" class="log-status">Idle</span></h3>
-                <div class="log-actions">
-                    <button type="button" id="refresh-log-btn" class="btn btn-edit">Refresh</button>
-                    <button type="button" id="clear-log-btn" class="btn btn-cancel">Clear Log</button>
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Queued Links (<span class="count" id="item-count">0</span>)</h2>
+                        <button type="button" id="clear-all-btn" class="btn btn-sm red">Clear All</button>
+                    </div>
+                    <div class="panel-body">
+                        <ul id="url-list"></ul>
+                    </div>
                 </div>
             </div>
-            <pre id="log-output"></pre>
+
+            <div class="logs-panel">
+                <div class="logs-header">
+                    <h2>yt-dlp Log <span id="log-status" class="log-status">Idle</span></h2>
+                    <div class="log-actions">
+                        <button type="button" id="refresh-log-btn" class="refresh-btn">↻ Refresh</button>
+                        <button type="button" id="clear-log-btn" class="btn btn-sm orange">Clear Log</button>
+                    </div>
+                </div>
+                <div class="logs-content" id="log-output"></div>
+            </div>
         </div>
     </div>
 
@@ -505,13 +563,13 @@
 
                 const saveBtn = document.createElement("button");
                 saveBtn.type = "button";
-                saveBtn.className = "btn btn-save";
+                saveBtn.className = "btn btn-sm green";
                 saveBtn.textContent = "Save";
                 saveBtn.addEventListener("click", commitEdit);
 
                 const cancelBtn = document.createElement("button");
                 cancelBtn.type = "button";
-                cancelBtn.className = "btn btn-cancel";
+                cancelBtn.className = "btn btn-sm gray";
                 cancelBtn.textContent = "Cancel";
                 cancelBtn.addEventListener("click", () => {
                     editingIndex = null;
@@ -553,7 +611,7 @@
 
             const editBtn = document.createElement("button");
             editBtn.type = "button";
-            editBtn.className = "btn btn-edit";
+            editBtn.className = "btn btn-sm blue";
             editBtn.textContent = "Edit";
             editBtn.addEventListener("click", () => {
                 editingIndex = index;
@@ -562,7 +620,7 @@
 
             const delBtn = document.createElement("button");
             delBtn.type = "button";
-            delBtn.className = "btn btn-delete";
+            delBtn.className = "btn btn-sm red";
             delBtn.textContent = "Delete";
             delBtn.addEventListener("click", async () => {
                 if (editingIndex === index) editingIndex = null;
