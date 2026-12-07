@@ -182,3 +182,7 @@ def logs_raw():
             return f.read()
     except FileNotFoundError:
         return ""
+
+# Downloader routes (yt-dlp queue, launcher, log) live in downloader_routers.py.
+# Imported last so `main` already exists; the routes register on the same blueprint.
+from . import downloader_routers  # noqa: E402,F401

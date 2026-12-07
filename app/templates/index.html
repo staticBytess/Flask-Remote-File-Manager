@@ -14,11 +14,21 @@
     <script src="{{ url_for('static', filename='js/index.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/logs.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/modal.js') }}" defer></script>
+    <style>
+        .downloader-btn {
+            position: fixed;
+            top: 16px;
+            right: 20px;
+            z-index: 1000;
+            padding: 8px 16px;
+            cursor: pointer;
+        }
+    </style>
 </head>
 
 <body>
-    <div class="main-container">
-        <h1>Remote File Manager</h1>
+    <button type="button" id="downloader-btn" onclick="window.location.href='{{ url_for('main.downloader') }}';">Downloader</button>
+    <h1>Remote File Manager</h1>
 
         <div class="center-section">
             <!-- Breadcrumb Navigation -->

@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Downloader</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/logo.png') }}">
+    <style>
+        .downloader-container {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .input-group input[type="text"] {
+            padding: 10px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #1e1e1e;
+            color: #fff;
+            font-size: 14px;
+        }
+        #url-input {
+            flex: 2;
+            min-width: 240px;
+        }
+        #name-input {
+            flex: 1;
+            min-width: 160px;
+        }
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-add {
+            background-color: #2e7d32;
+            color: white;
+        }
+        .btn-add:hover {
+            background-color: #256428;
+        }
+        .btn-clear {
+            background-color: #c62828;
+            color: white;
+        }
+        .btn-clear:hover {
+            background-color: #a32020;
+        }
+        .btn-delete {
+            background-color: #d32f2f;
+            color: white;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        #url-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .url-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #252526;
+            border: 1px solid #3c3c3c;
+            border-radius: 4px;
+        }
+        .item-details {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .item-name {
+            font-weight: bold;
+            color: #4fc3f7;
+            margin-bottom: 4px;
+        }
+        .item-name.default {
+            color: #aaa;
+            font-style: italic;
+            font-weight: normal;
+        }
+        .item-url {
+            font-size: 13px;
+            color: #ddd;
+            word-break: break-all;
+        }
+        .empty-state {
+            color: #888;
+            font-style: italic;
+            padding: 16px;
+            text-align: center;
+            border: 1px dashed #444;
+            border-radius: 4px;
+        }
+
+        .btn-edit {
+            background-color: #1976d2;
+            color: white;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .btn-edit:hover {
+            background-color: #1565c0;
+        }
+        .btn-save {
+            background-color: #2e7d32;
+            color: white;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .btn-cancel {
+            background-color: #555;
+            color: white;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        .item-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .edit-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+        .edit-fields input {
+            padding: 6px 8px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #181818;
+            color: #fff;
+            font-size: 13px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .error-popup {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+            background-color: #b71c1c;
+            color: #ffffff;
+            border: 1px solid #ef5350;
+            border-radius: 6px;
+            padding: 12px 18px;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            display: none;
+            max-width: 400px;
+        }
+
+        .edit-fields input.input-error {
+            border-color: #ef5350;
+        }
+
+        .dest-panel {
+            background: #252526;
+            border: 1px solid #3c3c3c;
+            border-radius: 4px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .dest-panel h3 {
+            margin: 0 0 12px;
+        }
+        .dest-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .dest-row select,
+        .dest-row input[type="text"] {
+            padding: 10px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #1e1e1e;
+            color: #fff;
+            font-size: 14px;
+        }
+        .dest-row select:disabled,
+        .dest-row input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #drive-select, #category-select {
+            flex: 1;
+            min-width: 160px;
+        }
+        #subfolder-input {
+            flex: 2;
+            min-width: 220px;
+        }
+        .dest-preview {
+            font-size: 13px;
+            color: #aaa;
+            margin-bottom: 12px;
+            word-break: break-all;
+        }
+        .btn-start {
+            background-color: #1976d2;
+            color: white;
+        }
+        .btn-start:hover:not(:disabled) {
+            background-color: #1565c0;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .status-line {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #81c784;
+            word-break: break-all;
+        }
+
+        .log-panel {
+            margin-top: 30px;
+        }
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .log-header h3 {
+            margin: 0;
+        }
+        .log-actions {
+            display: flex;
+            gap: 6px;
+        }
+        .log-status {
+            margin-left: 8px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #3c3c3c;
+            color: #aaa;
+            font-size: 12px;
+            font-weight: normal;
+        }
+        .log-status.running {
+            background: #1b5e20;
+            color: #c8e6c9;
+        }
+        #log-output {
+            height: 320px;
+            margin: 0;
+            padding: 12px;
+            overflow: auto;
+            background: #1e1e1e;
+            border: 1px solid #3c3c3c;
+            border-radius: 4px;
+            color: #ddd;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        #log-output:empty::before {
+            content: "No yt-dlp output yet.";
+            color: #888;
+            font-style: italic;
+        }
+
+        
+    </style>
+</head>
+<body>
+    <div id="error-popup" class="error-popup" role="alert"></div>
+    <div class="downloader-container">
+        <div class="header-row">
+            <h1>YouTube Downloader Queue</h1>
+            <button type="button" class="btn" onclick="window.location.href='{{ url_for('main.index') }}';">← Back to Files</button>
+        </div>
+
+        <form id="add-form" class="input-group">
+            <input type="text" id="url-input" placeholder="Paste URL here..." required>
+            <input type="text" id="name-input" placeholder="Desired filename (optional)">
+            <button type="submit" class="btn btn-add">Add</button>
+        </form>
+
+        <div class="dest-panel">
+            <h3>Download Destination</h3>
+            <div class="dest-row">
+                <select id="drive-select">
+                    <option value="" selected disabled>Select drive…</option>
+                    {% for d in drives %}
+                    <option value="{{ loop.index0 }}">{{ d.label }}</option>
+                    {% endfor %}
+                </select>
+                <select id="category-select" disabled>
+                    <option value="" selected disabled>Select category…</option>
+                    {% for c in categories %}
+                    <option value="{{ c }}">{{ c }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" id="subfolder-input" placeholder="Subfolder (optional), e.g. Sponge/Season 1" disabled>
+            </div>
+            <div class="dest-preview" id="dest-preview">Choose a drive, then a category.</div>
+            <button type="button" id="start-btn" class="btn btn-start" disabled>Start Download</button>
+            <div class="status-line" id="status-line"></div>
+        </div>
+
+        <div class="list-header">
+            <h3>Queued Links (<span id="item-count">0</span>)</h3>
+            <button type="button" id="clear-all-btn" class="btn btn-clear">Clear All</button>
+        </div>
+
+        <ul id="url-list"></ul>
+
+        <div class="log-panel">
+            <div class="log-header">
+                <h3>yt-dlp Log <span id="log-status" class="log-status">Idle</span></h3>
+                <div class="log-actions">
+                    <button type="button" id="refresh-log-btn" class="btn btn-edit">Refresh</button>
+                    <button type="button" id="clear-log-btn" class="btn btn-cancel">Clear Log</button>
+                </div>
+            </div>
+            <pre id="log-output"></pre>
+        </div>
+    </div>
+
+    <script>
+    const API_URL = "{{ url_for('main.get_yt_queue') }}";
+    const START_URL = "{{ url_for('main.start_yt_download') }}";
+    const LOG_URL = "{{ url_for('main.get_yt_log') }}";
+    const LOG_CLEAR_URL = "{{ url_for('main.clear_yt_log') }}";
+    let queue = [];
+    let editingIndex = null;
+
+    const addForm = document.getElementById("add-form");
+    const urlInput = document.getElementById("url-input");
+    const nameInput = document.getElementById("name-input");
+    const urlList = document.getElementById("url-list");
+    const itemCount = document.getElementById("item-count");
+    const clearAllBtn = document.getElementById("clear-all-btn");
+    const errorPopup = document.getElementById("error-popup");
+    const driveSelect = document.getElementById("drive-select");
+    const categorySelect = document.getElementById("category-select");
+    const subfolderInput = document.getElementById("subfolder-input");
+    const destPreview = document.getElementById("dest-preview");
+    const startBtn = document.getElementById("start-btn");
+    const statusLine = document.getElementById("status-line");
+    const logOutput = document.getElementById("log-output");
+    const logStatus = document.getElementById("log-status");
+    const clearLogBtn = document.getElementById("clear-log-btn");
+    const refreshLogBtn = document.getElementById("refresh-log-btn");
+
+    let errorTimeout = null;
+
+    // Rejects whitespace and characters not allowed unencoded in URLs: < > " ' { } | \ ^ `
+    const BANNED_URL_CHARS_REGEX = /[\s<>"'{}|\\^`]/;
+
+    function showErrorPopup(message) {
+        if (!errorPopup) return;
+        errorPopup.textContent = message;
+        errorPopup.style.display = "block";
+        clearTimeout(errorTimeout);
+        errorTimeout = setTimeout(() => {
+            errorPopup.style.display = "none";
+        }, 4000);
+    }
+
+    function validateUrl(url) {
+        if (!url) {
+            return "URL cannot be empty.";
+        }
+        if (BANNED_URL_CHARS_REGEX.test(url)) {
+            return 'Invalid URL: spaces or banned characters (< > " \' { } | \\ ^ `) are not allowed.';
+        }
+        try {
+            const parsed = new URL(url);
+            if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+                return "URL must start with http:// or https://.";
+            }
+        } catch {
+            return "Please enter a valid URL (for example, https://www.youtube.com/watch?v=...).";
+        }
+        return null;
+    }
+
+    async function loadQueue() {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        queue = data.items || [];
+        renderList();
+    }
+
+    async function saveQueue() {
+        const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items: queue })
+        });
+        const data = await res.json();
+        queue = data.items || [];
+        renderList();
+    }
+
+    function renderList() {
+        urlList.innerHTML = "";
+        itemCount.textContent = queue.length;
+
+        if (queue.length === 0) {
+            urlList.innerHTML = '<li class="empty-state">No links queued yet.</li>';
+            return;
+        }
+
+        queue.forEach((item, index) => {
+            const li = document.createElement("li");
+            li.className = "url-item";
+
+            if (editingIndex === index) {
+                const editFields = document.createElement("div");
+                editFields.className = "edit-fields";
+
+                const editNameInput = document.createElement("input");
+                editNameInput.type = "text";
+                editNameInput.value = item.name || "";
+                editNameInput.placeholder = "Desired filename (optional)";
+
+                const editUrlInput = document.createElement("input");
+                editUrlInput.type = "text";
+                editUrlInput.value = item.url;
+                editUrlInput.placeholder = "URL";
+
+                const commitEdit = async () => {
+                    const updatedName = editNameInput.value.trim();
+                    const updatedUrl = editUrlInput.value.trim();
+                    const errorMessage = validateUrl(updatedUrl);
+
+                    if (errorMessage) {
+                        editUrlInput.classList.add("input-error");
+                        editUrlInput.focus();
+                        showErrorPopup(errorMessage);
+                        return;
+                    }
+
+                    editUrlInput.classList.remove("input-error");
+                    queue[index] = { url: updatedUrl, name: updatedName };
+                    editingIndex = null;
+                    await saveQueue();
+                };
+
+                editNameInput.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitEdit();
+                    } else if (e.key === "Escape") {
+                        editingIndex = null;
+                        renderList();
+                    }
+                });
+
+                editUrlInput.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitEdit();
+                    } else if (e.key === "Escape") {
+                        editingIndex = null;
+                        renderList();
+                    }
+                });
+
+                editUrlInput.addEventListener("input", () => {
+                    editUrlInput.classList.remove("input-error");
+                });
+
+                editFields.appendChild(editNameInput);
+                editFields.appendChild(editUrlInput);
+
+                const actions = document.createElement("div");
+                actions.className = "item-actions";
+
+                const saveBtn = document.createElement("button");
+                saveBtn.type = "button";
+                saveBtn.className = "btn btn-save";
+                saveBtn.textContent = "Save";
+                saveBtn.addEventListener("click", commitEdit);
+
+                const cancelBtn = document.createElement("button");
+                cancelBtn.type = "button";
+                cancelBtn.className = "btn btn-cancel";
+                cancelBtn.textContent = "Cancel";
+                cancelBtn.addEventListener("click", () => {
+                    editingIndex = null;
+                    renderList();
+                });
+
+                actions.appendChild(saveBtn);
+                actions.appendChild(cancelBtn);
+
+                li.appendChild(editFields);
+                li.appendChild(actions);
+                urlList.appendChild(li);
+
+                editNameInput.focus();
+                return;
+            }
+
+            const details = document.createElement("div");
+            details.className = "item-details";
+
+            const nameDiv = document.createElement("div");
+            if (item.name) {
+                nameDiv.className = "item-name";
+                nameDiv.textContent = item.name;
+            } else {
+                nameDiv.className = "item-name default";
+                nameDiv.textContent = "Default name";
+            }
+
+            const urlDiv = document.createElement("div");
+            urlDiv.className = "item-url";
+            urlDiv.textContent = item.url;
+
+            details.appendChild(nameDiv);
+            details.appendChild(urlDiv);
+
+            const actions = document.createElement("div");
+            actions.className = "item-actions";
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "btn btn-edit";
+            editBtn.textContent = "Edit";
+            editBtn.addEventListener("click", () => {
+                editingIndex = index;
+                renderList();
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn btn-delete";
+            delBtn.textContent = "Delete";
+            delBtn.addEventListener("click", async () => {
+                if (editingIndex === index) editingIndex = null;
+                queue.splice(index, 1);
+                await saveQueue();
+            });
+
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+
+            li.appendChild(details);
+            li.appendChild(actions);
+            urlList.appendChild(li);
+        });
+    }
+
+    addForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const url = urlInput.value.trim();
+        const name = nameInput.value.trim();
+        const errorMessage = validateUrl(url);
+
+        if (errorMessage) {
+            urlInput.focus();
+            showErrorPopup(errorMessage);
+            return;
+        }
+
+        queue.push({ url, name });
+        urlInput.value = "";
+        nameInput.value = "";
+        urlInput.focus();
+        await saveQueue();
+    });
+
+    clearAllBtn.addEventListener("click", async () => {
+        if (queue.length === 0) return;
+        queue = [];
+        editingIndex = null;
+        await saveQueue();
+    });
+
+    // ---- Destination picker + launcher ----
+    function subfolderParts() {
+        // "Sponge/Season 1" or "Sponge\\Season 1" -> ["Sponge", "Season 1"]
+        return subfolderInput.value.split(/[\\/]+/).map(p => p.trim()).filter(Boolean);
+    }
+
+    function updateDestination() {
+        const hasDrive = driveSelect.value !== "";
+        const hasCategory = categorySelect.value !== "";
+
+        categorySelect.disabled = !hasDrive;
+        subfolderInput.disabled = !(hasDrive && hasCategory);
+        startBtn.disabled = !(hasDrive && hasCategory) || isRunning;
+
+        if (!hasDrive) {
+            destPreview.textContent = "Choose a drive, then a category.";
+        } else if (!hasCategory) {
+            destPreview.textContent = "Now choose a category.";
+        } else {
+            const driveLabel = driveSelect.options[driveSelect.selectedIndex].text;
+            const parts = [driveLabel, categorySelect.value, ...subfolderParts()];
+            destPreview.textContent = "Download to: " + parts.join(" / ");
+        }
+    }
+
+    driveSelect.addEventListener("change", updateDestination);
+    categorySelect.addEventListener("change", updateDestination);
+    subfolderInput.addEventListener("input", updateDestination);
+
+    startBtn.addEventListener("click", async () => {
+        if (queue.length === 0) {
+            showErrorPopup("The queue is empty. Add at least one link first.");
+            return;
+        }
+
+        startBtn.disabled = true;
+        statusLine.textContent = "";
+        try {
+            const res = await fetch(START_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    drive_index: parseInt(driveSelect.value, 10),
+                    category: categorySelect.value,
+                    subfolder: subfolderInput.value
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showErrorPopup(data.error || "Could not start the download.");
+            } else {
+                statusLine.textContent = `Started ${data.count} item(s) → ${data.path}`;
+                setRunning(true);
+                scheduleLogPoll(300);
+            }
+        } catch (err) {
+            showErrorPopup("Could not reach the server.");
+        } finally {
+            updateDestination();
+        }
+    });
+
+    // ---- yt-dlp log viewer (separate from logs.txt) ----
+    const POLL_ACTIVE_MS = 15000;   // while a download is running
+    const POLL_IDLE_MS = 60000;     // when nothing is running
+    const MAX_LOG_CHARS = 300000;
+    let isRunning = false;
+    let logOffset = null;   // null = first load, server sends the tail of the file
+    let logGen = 0;         // bumped on clear so an in-flight poll can't re-add old text
+    let logTimer = null;
+    let logBusy = false;
+
+    function setRunning(running) {
+        isRunning = running;
+        logStatus.textContent = running ? "Running" : "Idle";
+        logStatus.classList.toggle("running", running);
+        updateDestination();
+    }
+
+    function scheduleLogPoll(ms) {
+        clearTimeout(logTimer);
+        logTimer = setTimeout(pollLog, ms);
+    }
+
+    async function pollLog() {
+        if (logBusy) return;   // the request in flight will schedule the next poll
+        logBusy = true;
+        refreshLogBtn.disabled = true;
+
+        const gen = logGen;
+        const firstLoad = logOffset === null;
+        let nextDelay = isRunning ? POLL_ACTIVE_MS : POLL_IDLE_MS;
+        try {
+            const url = firstLoad ? LOG_URL : `${LOG_URL}?offset=${logOffset}`;
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if (gen !== logGen) {
+                nextDelay = 200;  // log was cleared mid-request; discard and refetch
+            } else {
+                const prevTop = logOutput.scrollTop;
+                const nearBottom = logOutput.scrollHeight - prevTop - logOutput.clientHeight < 40;
+
+                if (data.reset) {
+                    logOutput.textContent = data.text;
+                } else if (data.text) {
+                    logOutput.appendChild(document.createTextNode(data.text));
+                }
+                // Only trim while following the bottom, so trimming never shifts a view you scrolled up to
+                if (nearBottom && logOutput.textContent.length > MAX_LOG_CHARS) {
+                    logOutput.textContent = logOutput.textContent.slice(-MAX_LOG_CHARS / 2);
+                }
+
+                logOffset = data.offset;
+                if (firstLoad || (data.text && nearBottom)) {
+                    logOutput.scrollTop = logOutput.scrollHeight;   // follow the log
+                } else {
+                    logOutput.scrollTop = prevTop;                  // stay where you were reading
+                }
+
+                setRunning(data.running);
+                nextDelay = data.running ? POLL_ACTIVE_MS : POLL_IDLE_MS;
+            }
+        } catch (err) {
+            // server unreachable; try again on the normal schedule
+        } finally {
+            logBusy = false;
+            refreshLogBtn.disabled = false;
+        }
+        scheduleLogPoll(nextDelay);
+    }
+
+    refreshLogBtn.addEventListener("click", () => {
+        clearTimeout(logTimer);
+        pollLog();
+    });
+
+    clearLogBtn.addEventListener("click", async () => {
+        try {
+            const res = await fetch(LOG_CLEAR_URL, { method: "POST" });
+            if (!res.ok) throw new Error("clear failed");
+            logGen++;
+            logOffset = 0;
+            logOutput.textContent = "";
+        } catch (err) {
+            showErrorPopup("Could not clear the log.");
+        }
+    });
+
+    updateDestination();
+    loadQueue();
+    pollLog();
+</script>
+</body>
+</html>
